@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Location Share — Simple & Modern</title>
+  <meta name="description" content="Share your current location via link, SMS or open in maps. Works on mobile & desktop." />
+  <style>
+    /* Minimal Tailwind-like utilities (for a modern look without Tailwind) */
+    :root{
+      --bg:#f8fafc; --card:#ffffff; --muted:#6b7280; --accent:#2563eb; --accent-2:#0ea5a4;
+      --success:#16a34a; --danger:#ef4444; --glass: rgba(255,255,255,0.6);
+      --shadow: 0 6px 18px rgba(15,23,42,0.08);
+    }
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+    body{margin:0;background:var(--bg);color:#0f172a;line-height:1.4}
+    .container{max-width:980px;margin:28px auto;padding:20px}
+    .card{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow);overflow:hidden}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:13px}
+    .grid{display:grid;gap:14px;margin-top:16px}
+    .cols-2{grid-template-columns:1fr 420px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], input[type="search"]{width:100%;padding:10px 12px;border:1px solid #e6eef6;border-radius:8px;font-size:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    button{border:0;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn-primary{background:var(--accent);color:white;box-shadow:0 6px 14px rgba(37,99,235,0.18)}
+    .btn-ghost{background:transparent;border:1px solid #e6eef6;color:var(--muted)}
+    .btn-green{background:var(--success);color:white}
+    .small{font-size:13px;padding:8px 10px;border-radius:8px}
+    .muted{color:var(--muted);font-size:13px}
+    .stat{background:#f1f5f9;padding:12px;border-radius:10px}
+    .map-wrap{border-radius:10px;overflow:hidden;border:1px solid #e6eef6}
+    .footer{margin-top:14px;color:var(--muted);font-size:13px}
+    .danger{color:var(--danger);font-weight:600}
+    .success{color:var(--success);font-weight:600}
+    .copy-input{display:flex;gap:8px}
+    .copy-input input{flex:1}
+    @media (max-width:860px){ .cols-2{grid-template-columns:1fr} .container{padding:12px} }
+    a.link{color:var(--accent);text-decoration:none;font-weight:600}
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#eef2ff;color:#312e81;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header>
+        <div>
+          <h1>Location Share</h1>
+          <p class="lead">Share your live location or a snapshot — works on mobile & desktop (GitHub Pages / HTTPS recommended).</p>
+        </div>
+        <div style="text-align:right">
+          <div class="badge">No account — client-side only</div>
+        </div>
+      </header>
+
+      <div class="grid cols-2" style="margin-top:18px">
+        <!-- left column: controls -->
+        <div>
+          <label>Your name (optional)</label>
+          <input id="name" type="text" placeholder="e.g. John (optional)">
+
+          <label style="margin-top:12px">Message (optional)</label>
+          <input id="message" type="text" placeholder="e.g. Waiting at main gate">
+
+          <div class="row" style="margin-top:12px">
+            <button id="btn-get" class="btn-primary">Get current location</button>
+            <button id="btn-watch" class="btn-green">Start live tracking</button>
+            <button id="btn-stop" class="btn-ghost" style="display:none">Stop tracking</button>
+            <button id="btn-share" class="btn-primary">Share / Copy link</button>
+            <button id="btn-sms" class="btn-ghost small">Share via SMS</button>
+            <button id="btn-maps" class="btn-ghost small">Open in Google Maps</button>
+          </div>
+
+          <div id="error" class="muted" style="margin-top:12px"></div>
+
+          <div class="stat" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="muted">Latitude</div><div id="lat" style="font-weight:700">—</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <div class="muted">Longitude</div><div id="lon" style="font-weight:700">—</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <div class="muted">Accuracy</div><div id="acc" style="font-weight:700">—</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <div class="muted">Time</div><div id="time" style="font-weight:700">—</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Shareable link</label>
+            <div class="copy-input" style="margin-top:6px">
+              <input id="shareUrl" type="text" readonly placeholder="Get or share a location to populate link" />
+              <button id="btn-copy" class="btn-ghost small">Copy</button>
+            </div>
+            <div class="muted" style="margin-top:8px">Tip: open the generated link on a phone to view the pin on the map.</div>
+          </div>
+
+          <div class="footer">
+            <p><strong>Note:</strong> To use Geolocation the page must be served over <strong>HTTPS</strong> (GitHub Pages provides HTTPS). If you're testing locally, use <code>http://localhost</code> or a local server.</p>
+            <p class="muted">If you see <em>"Geolocation has been disabled in this document by permissions policy"</em>, ensure your page isn't inside an iframe without <code>allow="geolocation"</code>, or deploy to HTTPS.</p>
+          </div>
+        </div>
+
+        <!-- right column: map -->
+        <div>
+          <div class="map-wrap" id="mapWrap" style="height:360px;background:#eef2ff;display:flex;align-items:center;justify-content:center">
+            <div id="mapPlaceholder" class="muted" style="text-align:center;padding:16px">
+              Map will appear here after you get your location.
+            </div>
+            <!-- the iframe will be dynamically injected when coords available -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Minimal modern JS for the index.html single-file app
+  const $ = id => document.getElementById(id);
+  const latEl = $('lat'), lonEl = $('lon'), accEl = $('acc'), timeEl = $('time');
+  const shareEl = $('shareUrl'), errEl = $('error'), mapWrap = $('mapWrap'), mapPlaceholder = $('mapPlaceholder');
+
+  let watchId = null;
+  let lastPos = null;
+
+  function formatTime(ts) {
+    try { return new Date(ts).toLocaleString(); } catch(e) { return ''; }
+  }
+
+  function setPosition(pos, source = 'live') {
+    lastPos = pos;
+    const { latitude, longitude, accuracy } = pos.coords;
+    latEl.textContent = latitude.toFixed(6);
+    lonEl.textContent = longitude.toFixed(6);
+    accEl.textContent = (accuracy != null) ? accuracy + ' m' : '—';
+    timeEl.textContent = formatTime(pos.timestamp);
+    errEl.textContent = '';
+    updateShareUrl();
+    renderMap(latitude, longitude);
+    // if calling from watch, we keep updating
+  }
+
+  function renderMap(lat, lon) {
+    // Create OpenStreetMap embed with marker (small bbox around point)
+    const bboxDelta = 0.01;
+    const left = (lon - bboxDelta), bottom = (lat - bboxDelta), right = (lon + bboxDelta), top = (lat + bboxDelta);
+    const src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(left)}%2C${encodeURIComponent(bottom)}%2C${encodeURIComponent(right)}%2C${encodeURIComponent(top)}&layer=mapnik&marker=${encodeURIComponent(lat)}%2C${encodeURIComponent(lon)}`;
+    // remove existing iframe if any
+    const existing = mapWrap.querySelector('iframe');
+    if (existing) existing.src = src;
+    else {
+      mapPlaceholder.style.display = 'none';
+      const ifr = document.createElement('iframe');
+      ifr.width = '100%';
+      ifr.height = '100%';
+      ifr.style.border = 0;
+      ifr.src = src;
+      mapWrap.appendChild(ifr);
+    }
+  }
+
+  function updateShareUrl() {
+    if (!lastPos) { shareEl.value = ''; return; }
+    const name = encodeURIComponent($('name').value || '');
+    const msg = encodeURIComponent($('message').value || '');
+    const lat = lastPos.coords.latitude;
+    const lon = lastPos.coords.longitude;
+    const base = location.origin + location.pathname;
+    const params = new URLSearchParams();
+    params.set('lat', lat);
+    params.set('lon', lon);
+    if (name) params.set('name', name);
+    if (msg) params.set('message', msg);
+    shareEl.value = base + '?' + params.toString();
+  }
+
+  // Get current position once
+  $('btn-get').addEventListener('click', () => {
+    errEl.textContent = 'Requesting location…';
+    if (!navigator.geolocation) { errEl.innerHTML = '<span class="danger">Geolocation is not supported in this browser.</span>'; return; }
+    navigator.geolocation.getCurrentPosition(
+      p => setPosition(p),
+      e => handleGeolocationError(e),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+    );
+  });
+
+  // Start live tracking
+  $('btn-watch').addEventListener('click', () => {
+    if (!navigator.geolocation) { errEl.innerHTML = '<span class="danger">Geolocation is not supported in this browser.</span>'; return; }
+    if (watchId !== null) return;
+    errEl.textContent = 'Starting live tracking…';
+    watchId = navigator.geolocation.watchPosition(
+      p => {
+        setPosition(p, 'watch');
+        errEl.innerHTML = '<span class="success">Live tracking active</span>';
+        $('btn-watch').style.display = 'none';
+        $('btn-stop').style.display = 'inline-block';
+      },
+      e => handleGeolocationError(e),
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 }
+    );
+  });
+
+  // Stop live tracking
+  $('btn-stop').addEventListener('click', () => {
+    if (watchId != null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+      errEl.textContent = 'Tracking stopped';
+      $('btn-watch').style.display = 'inline-block';
+      $('btn-stop').style.display = 'none';
+    }
+  });
+
+  function handleGeolocationError(e) {
+    // Better error messages and troubleshooting hints
+    let msg = '';
+    if (!e) msg = 'Unknown error';
+    else if (e.code === 1) msg = 'Permission denied. Please allow location access in your browser.'; // PERMISSION_DENIED
+    else if (e.code === 2) msg = 'Position unavailable. Check your device GPS or network.'; // POSITION_UNAVAILABLE
+    else if (e.code === 3) msg = 'Timed out while retrieving location. Try again.'; // TIMEOUT
+    else msg = e.message || 'An unknown error occurred.';
+    // Special-case the permissions policy message that browser gives for iframe restrictions:
+    if (msg.toLowerCase().includes('permissions policy') || (e.message && e.message.toLowerCase().includes('permissions policy'))) {
+      msg += ' — ensure the page is not inside an iframe without allow="geolocation", or serve the page over HTTPS.';
+    }
+    errEl.innerHTML = '<span class="danger">' + msg + '</span>';
+  }
+
+  // Share / copy link
+  $('btn-share').addEventListener('click', async () => {
+    if (!lastPos) { errEl.textContent = 'Get location first.'; return; }
+    updateShareUrl();
+    const url = shareEl.value;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: $('name').value || 'My location', text: $('message').value || `I'm at ${lastPos.coords.latitude.toFixed(6)}, ${lastPos.coords.longitude.toFixed(6)}`, url });
+        errEl.innerHTML = '<span class="success">Share dialog shown.</span>';
+        return;
+      } catch (err) {
+        // user cancelled, fallback to copy
+      }
+    }
+    // copy fallback
+    try {
+      await navigator.clipboard.writeText(url);
+      errEl.innerHTML = '<span class="success">Link copied to clipboard.</span>';
+    } catch (err) {
+      // legacy fallback
+      shareEl.select();
+      try { document.execCommand('copy'); errEl.innerHTML = '<span class="success">Link copied to clipboard.</span>'; }
+      catch (e) { errEl.innerHTML = '<span class="danger">Could not copy to clipboard. Manually copy the link.</span>'; }
+    }
+  });
+
+  // Copy button
+  $('btn-copy').addEventListener('click', async () => {
+    const url = shareEl.value;
+    if (!url) { errEl.textContent = 'Nothing to copy.'; return; }
+    try {
+      await navigator.clipboard.writeText(url);
+      errEl.innerHTML = '<span class="success">Link copied to clipboard.</span>';
+    } catch (err) {
+      shareEl.select();
+      try { document.execCommand('copy'); errEl.innerHTML = '<span class="success">Link copied to clipboard.</span>'; }
+      catch (e) { errEl.innerHTML = '<span class="danger">Could not copy to clipboard. Manual copy required.</span>'; }
+    }
+  });
+
+  // SMS share
+  $('btn-sms').addEventListener('click', () => {
+    if (!lastPos) { errEl.textContent = 'Get a location first.'; return; }
+    updateShareUrl();
+    const body = encodeURIComponent(`My location: ${lastPos.coords.latitude.toFixed(6)}, ${lastPos.coords.longitude.toFixed(6)}\n${shareEl.value}`);
+    // `sms:` URI format varies by platform; using a general approach:
+    const smsUrl = (navigator.userAgent.match(/iPhone|iPad|iPod/i)) ? `sms:&body=${body}` : `sms:?body=${body}`;
+    // For some Android browsers we can use sms: followed by number, but leave empty so composer opens.
+    window.location.href = smsUrl;
+  });
+
+  // Open in Google Maps
+  $('btn-maps').addEventListener('click', () => {
+    if (!lastPos) { errEl.textContent = 'Get a location first.'; return; }
+    const lat = lastPos.coords.latitude, lon = lastPos.coords.longitude;
+    const maps = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+    window.open(maps, '_blank');
+  });
+
+  // If page loaded with lat/lon params, show them
+  function loadFromQuery() {
+    const qs = new URLSearchParams(location.search);
+    const lat = qs.get('lat'), lon = qs.get('lon'), name = qs.get('name'), message = qs.get('message');
+    if (lat && lon) {
+      const coords = {
+        coords: { latitude: parseFloat(lat), longitude: parseFloat(lon), accuracy: null },
+        timestamp: Date.now()
+      };
+      $('name').value = name || '';
+      $('message').value = message || '';
+      setPosition(coords);
+      errEl.innerHTML = '<span class="success">Shown location from link.</span>';
+    }
+  }
+  loadFromQuery();
+
+  // Update share url when name/message change
+  ['name','message'].forEach(id => $(id).addEventListener('input', () => updateShareUrl()));
+
+  // On page load, check basic permissions status (optional)
+  if (navigator.permissions) {
+    try {
+      navigator.permissions.query({name:'geolocation'}).then(p => {
+        // p.state is 'granted','denied','prompt'
+        if (p.state === 'denied') {
+          // show gentle hint
+          errEl.innerHTML = '<span class="danger">Location permission is currently denied for this origin. Check browser site settings.</span>';
+        }
+        // listen for changes
+        p.onchange = () => {
+          if (p.state === 'granted') errEl.innerHTML = '<span class="success">Location permission granted.</span>';
+          if (p.state === 'denied') errEl.innerHTML = '<span class="danger">Location permission denied.</span>';
+        };
+      });
+    } catch(e) { /* ignore */ }
+  }
+
+  // Helpful: show a small hint if page is not served under HTTPS
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    errEl.innerHTML = '<span class="danger">Page is not served over HTTPS — Geolocation may be blocked. Use GitHub Pages (HTTPS) or localhost.</span>';
+  }
+</script>
+</body>
+</html>
